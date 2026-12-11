@@ -1,8 +1,13 @@
-import argparse, json, os, subprocess, sys
+import argparse, datetime, json, os, subprocess, sys
 from pathlib import Path
 from aocd import get_data, submit
 
-YEAR = 2026
+
+def default_year():
+    """AoC runs in December: use this year in December, otherwise last year."""
+    t = datetime.date.today()
+    return t.year if t.month == 12 else t.year - 1
+
 
 EPILOG = """\
 usage examples:
@@ -14,10 +19,14 @@ usage examples:
   python run.py 2 -f --overwrite            # re-scrape (e.g. after part b unlocks)
   python run.py 2 --example                 # run day 2 on its example file(s), offline
   python run.py 2 -f -e -p b                # fetch, run examples, show only part b
+  python run.py 5 --year 2025 -e            # work on a different year's puzzle
 
 notes:
   Nothing is submitted unless --submit is given, and --submit requires --user,
   so an answer always goes to exactly one account.
+  --year defaults to this year in December and to last year in other months.
+  The J script is looked up as <year>/dayNN.ijs first, then dayNN.ijs in the
+  project root.
   --fetch-example saves inputs/<year>/example<DD>.txt (and _2, _3 ... if the page
   has several) plus a .expected.json with the answers aocd scraped; it never
   overwrites without --overwrite. The scraper is heuristic: check the files
@@ -35,6 +44,8 @@ ap = argparse.ArgumentParser(
     formatter_class=argparse.RawDescriptionHelpFormatter,
 )
 ap.add_argument("day", type=int, help="puzzle day, e.g. 1")
+ap.add_argument("-y", "--year", type=int, default=default_year(),
+                help=f"event year (default: {default_year()})")
 ap.add_argument("-u", "--user", help="run only this account (a name from tokens.json)")
 ap.add_argument("-p", "--part", choices=["a", "b"], metavar="PART",
                 help="show only this part's answer (a or b); default is both")
@@ -48,6 +59,10 @@ ap.add_argument("--overwrite", action="store_true",
                 help="with --fetch-example, replace existing example files")
 args = ap.parse_args()
 
+if args.year < 2015:
+    ap.error("--year must be 2015 or later (the first Advent of Code)")
+if not 1 <= args.day <= 25:
+    ap.error("day must be between 1 and 25")
 if args.submit and not args.user:
     ap.error("--submit requires --user, so an answer goes to exactly one account")
 if args.submit and args.part and args.submit != args.part:
@@ -60,6 +75,7 @@ if args.overwrite and not args.fetch_example:
     ap.error("--overwrite only makes sense with --fetch-example")
 part = args.submit or args.part          # None means show both
 day = args.day
+year = args.year
 
 
 def load_tokens():
@@ -72,9 +88,18 @@ def load_tokens():
 
 
 def year_dir():
-    d = Path("inputs") / str(YEAR)
+    d = Path("inputs") / str(year)
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def j_script():
+    """Prefer <year>/dayNN.ijs, fall back to dayNN.ijs in the project root."""
+    name = f"day{day:02d}.ijs"
+    for p in (Path(str(year)) / name, Path(name)):
+        if p.exists():
+            return p
+    sys.exit(f"no J script found: looked for {year}/{name} and {name}")
 
 
 def answers(lines):
@@ -84,7 +109,7 @@ def answers(lines):
 
 def run_j(path):
     env = {**os.environ, "AOC_INPUT": str(Path(path).resolve())}
-    return subprocess.run(["jconsole", f"day{day:02d}.ijs"], env=env,
+    return subprocess.run(["jconsole", str(j_script())], env=env,
                           capture_output=True, text=True,
                           stdin=subprocess.DEVNULL, timeout=120)
 
@@ -124,7 +149,7 @@ def fetch_examples():
     best = None                          # (account, examples, has_part_b)
     for name, tok in load_tokens().items():
         try:
-            exs = list(Puzzle(year=YEAR, day=day, user=User(tok)).examples)
+            exs = list(Puzzle(year=year, day=day, user=User(tok)).examples)
         except Exception as e:
             print(f"{name:12} example fetch failed: {e}")
             continue
@@ -135,7 +160,7 @@ def fetch_examples():
             break
     if not best or not best[1]:
         sys.exit("no examples found (the parser may not recognise this puzzle); "
-                 f"save one by hand as inputs/{YEAR}/example{day:02d}.txt")
+                 f"save one by hand as inputs/{year}/example{day:02d}.txt")
     name, exs, has_b = best
     exdir = year_dir()
     for i, ex in enumerate(exs, 1):
@@ -167,7 +192,7 @@ if args.example:
     files = example_files()
     if not files:
         sys.exit(f"no example files for day {day}; run with --fetch-example or save "
-                 f"inputs/{YEAR}/example{day:02d}.txt by hand")
+                 f"inputs/{year}/example{day:02d}.txt by hand")
     for ex in files:
         js = ex.with_suffix(".expected.json")
         expected = json.loads(js.read_text()) if js.exists() else None
@@ -179,7 +204,7 @@ elif not args.fetch_example:
         f = out / f"day{day:02d}.{name}.txt"
         if not f.exists():
             try:
-                f.write_text(get_data(session=tok, day=day, year=YEAR))
+                f.write_text(get_data(session=tok, day=day, year=year))
             except Exception as e:
                 print(f"{name:12} FETCH FAILED: {e}")
                 continue
@@ -192,12 +217,12 @@ elif not args.fetch_example:
         ans = results.get(user, {}).get(args.submit)
         if not ans:
             sys.exit(f"no part {args.submit} answer for {user} yet; nothing submitted")
-        print(f"submitting {args.submit} for {user}: {ans}")
+        print(f"submitting {args.submit} for {user} ({year} day {day}): {ans}")
         sys.stdout.flush()
         try:
-            submit(ans, part=args.submit, day=day, year=YEAR,
+            submit(ans, part=args.submit, day=day, year=year,
                    session=tokens[user], reopen=False)
         except Exception as e:
             sys.exit(f"submit failed: {e}")
-        print(f"next part: https://adventofcode.com/{YEAR}/day/{day}"
+        print(f"next part: https://adventofcode.com/{year}/day/{day}"
               if args.submit == "a" else f"day {day} complete")
