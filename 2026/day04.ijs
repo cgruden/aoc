@@ -18,19 +18,20 @@ assert */ txt e. 'roygbv?' , LF                  NB. only colors, ?, newlines
 lines =: <;._2 txt , (LF ~: {: txt) # LF
 assert */ 0 < # &> lines                          NB. no blank lines
 
-col =: 3 : 0                                      NB. one column: known chars all equal?
-k =. y -. '?'
-*./ k = {. k
-)
-
 ok =: 4 : 0                                       NB. x = period, y = barcode
 p =. y , (x | - # y) # '?'                        NB. pad with ? to a multiple of x
-m =. (x ,~ x %~ # p) $ p                          NB. rows of width x
-*./ col"1 |: m                                    NB. every column consistent
+m =. (x ,~ x %~ # p) $ p                          NB. rows of width x; columns = residue classes
+*./ 1 >: +/ (+./@(m&=))"0 'roygbv'                NB. each column has at most one known color
 )
 
-period =: 3 : '1 + 1 i.~ (1 + i. # y) ok"0 _ y'   NB. smallest period that works
+period =: 3 : 0                                   NB. smallest period that works
+p =. 1
+while. -. p ok y do. p =. >: p end.
+p
+)
+
+giant =: ; lines                                  NB. part b: one barcode, newlines removed
 
 echo +/ period &> lines
-echo 0                                            NB. part 2 placeholder
+echo period giant
 exit 0
