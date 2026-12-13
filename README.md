@@ -392,3 +392,33 @@ minimum number of instructions.
   keep `new # lo` and `(}. new , 1) # hi`.
 - Precedence: `(a >. b) ,. c` needs its parentheses; without them `,.` binds first and
   the result is silently wrong.
+
+### Day 12: Unfathomable Workshop
+
+#### Approach
+- **Part a:** the expanded map is 19¹⁰ cells across, so it is never built. Every
+  mundane room has one door in the middle of each side, and its maze joins some of
+  them. A scratch check on both inputs showed that a room expanded once (19 × 19
+  mundane rooms) behaves exactly like its mundane room: only the middle opening of
+  each side leads anywhere, and those openings link in the same pattern. By
+  induction, every block at every level is a 4-door node, described by a 4 × 4 table
+  of door-to-door distances. A level-k block's table comes from a shortest-path
+  search over its sub-blocks' doors: joined inside a sub-block by its level k−1
+  table, and across a shared side by 1 step. Level 0 uses the same search on the
+  maze itself, with each cell a tiny block (an open cell joins its four doors at
+  distance 0, a wall joins nothing). The answer is T's W → E distance after 1 + 8
+  levels. That is 36 types × 10 levels of a 1444-node search, under a second.
+- **Part b:** none; day 12 completes the calendar.
+
+#### Idioms
+- One verb for every level: `maze level"2 _ cell` builds level 0, and
+  `(tmpl level"2 _ ])^:x` applies the template levels on top.
+- `(<. [: <./"1 wt&+@(nb&{))"1^:_ d`: Bellman-Ford-style relaxation from several
+  sources at once. `nb` is a fixed-width node × neighbour table. A missing neighbour
+  points at the node itself with weight `_`.
+- `(= i. 4) { _ 0`: a 4 × 4 table with 0 on the diagonal and `_` elsewhere (a wall
+  cell).
+- `(<3 1) { t` picks one entry; `3 1 { t` picks rows 3 and 1.
+- `doors&{"2 maze`: the same boxed positions taken from every maze at once.
+- `x:` on a float answer prints it in full: `echo` shows only 6 significant digits.
+  Floats stay exact below 2⁵³.
