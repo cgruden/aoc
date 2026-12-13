@@ -22,8 +22,8 @@ explicit loops only where they are clearer.
 4. When rewriting a shared helper for part b, re-run part a first.
 5. After both stars on both accounts: add a `### Day N: Title` section to `README.md`
    with `#### Approach` (the approach that worked, per part) and `#### Idioms` (new J
-   idioms from that day; README.md is the only record of them). Commit README.md with
-   the day; CLAUDE.md is git-ignored.
+   idioms from that day; README.md is the only record of them). Commit README.md (and
+   CLAUDE.md, if changed) with the day.
 
 ## Done so far
-Days 1 to 7 complete on both accounts (all four stars each).
+Days 1 to 8 complete on both accounts (all four stars each).

@@ -214,3 +214,35 @@ Every rule fits one form, target = v + c1·ref1 + c2·ref2, with a dummy locatio
   `timeout`) so a failure exits instead of hanging.
 - `(# syms) 2 $ 0x` is a syntax error ("noun noun"): the shape must be one list,
   `((# syms) , 2) $ 0x`.
+
+### Day 8: Word Pass
+
+#### Approach
+A seed string is extended in steps: step N appends, reversed, the N letters starting at
+the Nth letter (0-based indices N−1 to 2N−2). The password is a run of letters at a given
+start position.
+
+- **Part a (start near 1,500):** small enough to build the string, but the part b method
+  below handles both parts, so the final script uses it for both.
+- **Part b (start past 10^14):** trace each password position back to the seed instead of
+  building the string. After k steps the string has s + k(k+1)/2 letters. For a position
+  p ≥ s, take m as the largest k with k(k+1)/2 ≤ p − s: p was written by step m + 1, at
+  offset j = p − s − m(m+1)/2 into its copy, and the copy is reversed, so p came from
+  index 2m − j. Each jump shrinks p to about √(2p), so all 16 positions reach the seed
+  after a few jumps. m comes from a floating-point square root, corrected by one in
+  either direction with exact integer checks.
+
+#### Idioms
+- `val =: (2 + i.&':') }. ]`: fork; `i.&':'` finds the colon, and `}. ]` drops it and the
+  space after it, leaving the value text.
+- `'start len' =: ". &> val&.> 1 2 { lines`: apply `val` inside each box, then open each
+  result and read it as a number (`". &>`), and name the two values.
+- `step =: 4 : 'y , |. (x - 1) }. (_1 + 2 * x) {. y'`: one-line explicit verb, read right
+  to left: take 2N−1 letters, drop N−1, reverse (`|.`), append.
+- `tri =: -:@(* >:)`: the hook `(* >:) k` is k × (k+1); `-:@` halves it.
+- `back^:_ positions`: repeat until nothing changes; seed positions map to themselves, so
+  it stops once every position is in the seed.
+- `(y < s) } p ,: y`: amend as a per-item choice; the 0/1 mask picks row 1 (`y`) or row 0
+  (`p`) of the stacked pair for each position.
+- `m - d < tri m`: a boolean is 0 or 1, so subtracting it decrements m only where the
+  float estimate was too high.
