@@ -1,2 +1,3 @@
 .venv/
-inputs/
+inputs/*/day*.txt
+CLAUDE.md
