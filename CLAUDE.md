@@ -26,4 +26,4 @@ explicit loops only where they are clearer.
    CLAUDE.md, if changed) with the day.
 
 ## Done so far
-Days 1 to 10 complete on both accounts (all four stars each).
+Days 1 to 11 complete on both accounts (all four stars each).

@@ -360,3 +360,35 @@ minimum number of instructions.
   multi-line helper must be defined at top level, not nested in another definition.
 - `$` reshapes by items, again: `($ y) $ m` on a matrix m adds axes instead of doing
   nothing.
+
+### Day 11: Sprawling Warehouse
+
+#### Approach
+- **Part a:** parse each line into a row `op X cond Y` (op 0 is `acc + X`, op 1 is
+  `X - acc`; cond 0 means always, 1 means `acc < Y`, 2 means `acc > Y`). Running the
+  program is a fold of the accumulator, starting at 2026, over the rows.
+- **Part b:** run the program backwards on a set of values. The set is a table of
+  disjoint inclusive intervals `lo hi`, starting as `2026 2026`. Before an instruction,
+  the set is (where it runs ∩ op⁻¹(S)) ∪ (where it doesn't run ∩ S). Each op is a
+  bijection (`acc + X` undoes to `lo-X .. hi-X`, `X - acc` to `X-hi .. X-lo`), so the
+  pieces stay disjoint and their lengths simply add. The answer is the total length of
+  the set before the first line. This takes about 100k intervals, which is
+  instant, while the values span about ±10¹⁴, far too many to try one by one.
+
+#### Idioms
+- `y ] F.. step P`: fold (J 9). It starts from `y`, calls `row step acc` for each row
+  in order and keeps only the final result (`]` passes it through). Part b folds the
+  same way over `|. P` with a table of intervals as the accumulator.
+- `op { (y + X) , X - y`: compute both results and index with a 0/1 flag, instead of
+  `if.`.
+- `' ' cut y` instead of `;:` to split a line: word formation splits `-8` into `-` and
+  `8`, while `". '-8'` gives `_8`.
+- `X - |."1 y`: maps intervals through `X - acc`; reversing each row keeps `lo <: hi`.
+- `3 2 2 $ ...` then `c { T`: a lookup table of (runs, doesn't run) intervals per
+  condition type, with `1 0` as an empty interval and `10x ^ 30` as infinity.
+- `(#~ <:/"1) ((lo >. ...) ,. hi <. ...)`: intersect an interval with a list of
+  intervals and drop the empty ones.
+- Merging intervals: sort with `(/: {."1 y) { y`, flag where a new run starts, then
+  keep `new # lo` and `(}. new , 1) # hi`.
+- Precedence: `(a >. b) ,. c` needs its parentheses; without them `,.` binds first and
+  the result is silently wrong.
