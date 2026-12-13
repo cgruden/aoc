@@ -27,6 +27,33 @@ Days 1 to 5 complete on both accounts (all four stars each).
 ## J Idioms
 This section is for recording idioms introduced in the puzzle solutions.
 
+- `". ;._2 in , (LF ~: {: in) # LF` (day 1): add a final LF only if it is missing
+  (`#` copies LF 0 or 1 times), then `;._2` cuts at each LF and applies `".` to each line.
+- `<;._2 txt , ...` then `>` (days 3, 4): box the lines instead; `>` opens them into a
+  character matrix (padding short lines with spaces).
+- `txt -. CR` and `assert */ txt e. 'chars' , LF` (days 3, 4): strip CRs, then stop early on
+  any unexpected character. `assert fexist f` stops early on a missing input file.
+- `#/.~ y` (day 1): key `/.` with `#`; the count of each distinct item, in `~. y` order.
+- `~. \: #/.~` (day 1): fork; distinct items sorted by count, descending (`/:` for ascending).
+  `\:~ y` sorts y itself (reflexive `~` passes y as both arguments).
+- `*/@(3&{.)@g` (day 1): `@` chains verbs; `3&{.` bonds 3 as the left argument of take.
+- `'roygbv' i. y` (day 2): index of each item of y in the list; a missing item gives the
+  list's length (6), so `assert k < 6` catches bad input.
+- `(] - 0 , }:)` (day 2): fork; each item minus the one before it (0 before the first).
+  `>:`/`<:` increment/decrement, `6&|` is mod 6.
+- `y /: keys` (day 2): sort y by a separate list of keys.
+- `x }. y` / `(-x) }. y` / `x }."1 y` (day 3): drop the first or last x rows; with rank `"1`,
+  columns. ANDing two shifted copies (`*.`) finds pairs of 1s a distance x apart.
+- `sz {. y` (day 3): take with a 2-item size cuts a matrix to sz rows and columns.
+- `x v"0 _ y` (day 3): rank; each atom of x paired with all of y.
+- `'a b' =. x` (day 3): multiple assignment; `for_o. rows do.` loops over items.
+- `+/ , m` and `<./ $ m` (day 3): sum of every cell (ravel first); smallest dimension.
+- `(x | - # y) # '?'` (day 4): pad length to a multiple of x, since (-n) mod x is the gap.
+- `(x ,~ x %~ # p) $ p` (day 4): reshape into rows of width x. `%~` and `,~` swap arguments
+  (passive), so this is `((#p) % x) , x`.
+- `+/ (+./@(m&=))"0 'roygbv'` (day 4): for each color, which columns contain it (`+./`
+  ORs down the rows); summing gives the number of distinct colors per column.
+- `; boxes` and `f &> boxes` (day 4): raze into one list; apply f to each opened box.
 - `x u"0 0/ y` (day 5): table of `u` over every x paired with every y; flatten with `,`
   and dedupe with `~.` to apply every button to every value at once.
 - `f^:n y` (day 5): apply f n times (`step^:3` for "at most three presses").
