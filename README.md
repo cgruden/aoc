@@ -246,3 +246,65 @@ start position.
   (`p`) of the stacked pair for each position.
 - `m - d < tri m`: a boolean is 0 or 1, so subtracting it decrements m only where the
   float estimate was too high.
+
+### Day 9: Peaceful Parlor
+
+#### Approach
+A grid of traces (`| - F 7 L J`), obstructions (`#`) and damaged cells (`.`). Every trace
+connects in exactly two directions, and connections must agree between neighbors.
+
+**The arrays.** The board is held as stacks of boolean planes, each the size of the board:
+
+- **Candidates C, R×W×6:** six R×W planes, one per shape in the order `| - F 7 L J`.
+  Plane k has a 1 wherever the cell could still be shape k. Reading down the last axis
+  at one cell gives that cell's 6-item candidate vector instead. A given trace is 1 in
+  exactly one plane, `.` is 1 in all six, and `#` is 0 in all six.
+- **Directions, R×W×4:** a 6×4 table S says which directions (up, right, down, left) each
+  shape connects. The boolean matrix product `C +./ . *. S` works along the last axis, so
+  it folds the six shape planes into four direction planes. Plane d of "yes" is 1 where
+  some candidate connects in direction d, and plane d of "no" (from `-. S`) is 1 where
+  some candidate does not. `#` and everything beyond the board edge count as "no" in
+  every plane.
+
+**Why whole planes solve it.** The rule is local and the same for every cell: a cell
+connects up exactly when the cell above it connects down. Shifting the "down" plane down
+one row (`|.!.` fills the edge) puts, at every cell at once, what the cell above can do;
+the other three directions work the same way. Shape k then survives at a cell only if,
+in all four directions, the neighbor can match it: "yes" where k connects, "no" where it
+does not. That is one elementwise AND per plane, for the whole board in a single step.
+Each step only removes shapes that some neighbor rules out, so every removal is a sound
+deduction and the candidates only shrink; `^:_` repeats until they stop changing.
+
+- **Part a (deduce what you can):** run that propagation to a fixed point. A cell left
+  with exactly one plane set is deduced; score those cells. The puzzle's own examples
+  are this rule: a top-left `.` loses every shape needing up or left, leaving `F`, and a
+  `.` between a right-connecting and a left-connecting trace can only be `-`.
+- **Part b (one loop through every cell):** about 1,900 cells per board stay undecided,
+  mostly in 2×2 blocks that can be wired two ways that look the same locally. Add the
+  single-loop rule. A connection is definite where "yes" is 1 and "no" is 0; definite
+  connections join cells into path segments, labelled by repeatedly taking the smallest
+  cell index among each cell and its definite neighbors (with a jump to the label's
+  label to speed it up). An undecided connection between the two ends of the same
+  segment would close a loop that leaves cells out, so it is cut, unless that segment
+  already holds every cell. Cutting removes the matching shapes from the planes on both
+  sides. Alternating this with the propagation decides every cell, with no guessing.
+  The script asserts the result is one loop: one shape and two connections per cell,
+  and a single segment.
+
+#### Idioms
+- `g ="0 1 shapes`: rank pairs each character with the whole shape list, turning the
+  R×W grid into R×W×6 one-hot planes in one step.
+- `_1 |.!.0 m` and `1 |.!.0"1 m`: shift with fill. `|.` rotates; `!.0` shifts in 0s
+  instead. Without `"1` it moves rows (neighbor above/below); with `"1`, within each row
+  (neighbor left/right).
+- `0 |: > u ; r ; d ; l`: box and open to stack four R×W matrices as 4×R×W, then `0 |:`
+  moves axis 0 to the end (R×W×4). `u ,"0 r ,"0 d ,"0 l` does not do this.
+- `C +./ . *. S`: a matrix product on an R×W×6 array works along its last axis, folding
+  shape planes into direction planes; `F +./ . *. |: S` goes back from directions to shapes.
+- `(1 + i. R) +/ 1000 * i. W`: addition table; every cell's position factor at once.
+- `(RW , 4) $ , A`: `$` reshapes by items, so ravel first. Without `,`, an R×W×4 array
+  became RW×4×W×4, which hit a "limit error" (out of memory) on the real board.
+- `L =. {~ L <. <./"1 P { L`: segment labelling; take the smallest neighbor label, then
+  jump (`{~` reflexive: `L { L`) so labels travel far in each pass.
+- `(#/.~ L) {~ (~. L) i. L`: the size of each cell's group: key counts, mapped back
+  to every cell with `i.`.
