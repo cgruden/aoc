@@ -308,3 +308,55 @@ deduction and the candidates only shrink; `^:_` repeats until they stop changing
   jump (`{~` reflexive: `L { L`) so labels travel far in each pass.
 - `(#/.~ L) {~ (~. L) i. L`: the size of each cell's group: key counts, mapped back
   to every cell with `i.`.
+
+### Day 10: Icy Expanse
+
+#### Approach
+Regions (separated by blank lines) of mazes with robots (`@`) and shelters (`S`). Each
+region has as many shelters as robots; the answer is the product of every region's
+minimum number of instructions.
+
+- **Part a (instructions to one robot at a time):** for each shelter, flood the open
+  cells outward one step at a time, using day 9's edge-filling shifts on a 0/1 frontier
+  plane; a robot's distance to that shelter is the step at which the flood reaches it.
+  That gives a robots × shelters cost table. The cheapest one-to-one assignment comes from
+  dynamic programming over subsets of shelters: f[mask] is the cheapest way to send the
+  first popcount(mask) robots to the shelters in mask (4,096 states for 12 robots).
+  Collisions are ignored; a separate check showed that, moving robots one at a time in
+  a suitable order, no shortest path crosses another robot.
+- **Part b (broadcast: one instruction moves every robot that can):** every robot turns
+  out to be alone in its own compartment, so robots never collide, and a joint state is
+  just each robot's position in its compartment, packed into one integer with mixed
+  radix. Breadth-first search over joint states maps the whole frontier through one move
+  table per direction, keeps unseen states, and stops at the first level where every
+  robot is on a shelter. Unpruned, the 12-robot region reaches 22 million states in one
+  level (17.8 GB). Pruning fixes that: for every pair of robots, an exact table of the
+  instructions that pair alone needs from each joint position (computed backwards from
+  "both on shelters" as 1 + the best of the four next positions, repeated to a fixed
+  point). The largest pair value is a lower bound h, since any sequence that finishes all
+  robots finishes every pair. Searching with a limit U and dropping states where
+  level + h > U (raising U from h(start) until a goal appears) takes about 4 seconds and
+  80 MB per input.
+
+#### Idioms
+- `(a: = lines , a:) <;._2 lines , a:`: cut with a boolean fret; boxes each run of lines
+  ending at a blank one, splitting the input into regions.
+- `spread =: (_1&(|.!.0)) +. (1&(|.!.0)) +. …`: a train of bonded edge-filled shifts; one
+  flood step in all four directions as a reusable verb.
+- `d =. (k * y) + d * -. y`: arithmetic "where"; stamps k on frontier cells, keeps d
+  elsewhere (frontier cells are still `_` in d, and `_ * 0` is 0).
+- `|. (k # 2) #: m`: the bits of m fixed to k digits, least significant first.
+- `((nm { fm) <. new) nm} fm`: one amend relaxes every successor state at once.
+- `sizes #. loc` and `sizes #: code`: mixed-radix packing of a joint state into one
+  integer and back, so `~.` and `-.` work on plain numbers.
+- `(i. # cells) cells} _1 $~ n`: an inverse lookup table (board cell -> list position).
+- `(glob fr) {"_ 1 G`: the whole index matrix applied to each row of G (4 × N × k).
+- `(Ta * nb) +/"1 Tb`: an outer sum within each matching pair of rows. `+"1/` instead
+  pairs every row with every row, and runs silently when the lengths happen to match.
+- `,/ ,"0/~ i. k`: all index pairs as rows; `,/` merges the first two axes (plain `,`
+  would flatten everything).
+- `(] <. 1 + <./@(nxt&{))^:_ d`: a tacit fixed-point relaxation. An inner `3 : '…'` verb
+  cannot see its caller's locals, but `nxt&{` captures the value. For the same reason a
+  multi-line helper must be defined at top level, not nested in another definition.
+- `$` reshapes by items, again: `($ y) $ m` on a matrix m adds axes instead of doing
+  nothing.
